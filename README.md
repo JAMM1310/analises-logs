@@ -14,8 +14,32 @@ O projeto já inclui os ficheiros necessários para build e execução em produ�
 - `Dockerfile`
 - `.dockerignore`
 - `bin/docker-entrypoint`
+- `bin/prod-up`
+- `bin/prod-up.ps1`
 - `docker-compose.production.yml`
+- `.env.docker`
 - `.env.docker.example`
+
+### Arranque rápido com um único comando
+
+Se `config/master.key` já estiver presente no projeto, pode iniciar tudo automaticamente com:
+
+```bash
+./bin/prod-up
+```
+
+No Windows / PowerShell:
+
+```powershell
+.\bin\prod-up.ps1
+```
+
+Os scripts fazem automaticamente:
+
+- leitura de `config/master.key`
+- uso de `.env.docker`
+- build da imagem
+- arranque em produção com Docker Compose
 
 ### 1. Preparar variáveis
 
