@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+  <head>
+    <% seo_title = content_for(:title) || "Analisador de Logs | Pesquisa Regex para Apache, Nginx e SSH" %>
+    <% seo_description = content_for(:meta_description) || "Plataforma de análise de logs com pesquisa por regex, paginação de resultados e exportação de coincidências para ambientes Apache, Nginx, SSH e outros serviços de servidor." %>
+    <% seo_keywords = content_for(:meta_keywords) || "analisador de logs, regex logs, apache logs, nginx logs, ssh logs, log analysis, observabilidade, segurança" %>
+    <% seo_url = content_for(:canonical_url) || request.original_url %>
+    <% seo_image = content_for(:meta_image) || "#{request.base_url}/icon.png" %>
+
+    <title><%= seo_title %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="<%= seo_description %>">
+    <meta name="keywords" content="<%= seo_keywords %>">
+    <meta name="robots" content="index, follow">
+    <meta name="author" content="Analisador de Logs">
+    <meta name="theme-color" content="#020617">
+    <meta name="color-scheme" content="dark">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Analisador de Logs">
+    <meta name="application-name" content="Analisador de Logs">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta property="og:locale" content="pt_PT">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Analisador de Logs">
+    <meta property="og:title" content="<%= seo_title %>">
+    <meta property="og:description" content="<%= seo_description %>">
+    <meta property="og:url" content="<%= seo_url %>">
+    <meta property="og:image" content="<%= seo_image %>">
+    <meta property="og:image:alt" content="Ícone do sistema Analisador de Logs">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="<%= seo_title %>">
+    <meta name="twitter:description" content="<%= seo_description %>">
+    <meta name="twitter:image" content="<%= seo_image %>">
+    <link rel="canonical" href="<%= seo_url %>">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="bg-slate-950 text-slate-100 antialiased">
+    <main class="min-h-screen">
+      <%= yield %>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,278 @@
+<main
+  class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
+  data-controller="scroll-restore"
+  data-scroll-restore-key-value="log-analyses"
+>
+  <% content_for :title, "Analisador de Logs | Pesquisa Regex para Apache, Nginx, SSH e mais" %>
+  <% content_for :meta_description, "Analise logs de servidores com regex, carregamento persistente de ficheiros, paginação de resultados e exportação completa de coincidências." %>
+  <% content_for :meta_keywords, "análise de logs, regex, apache, nginx, ssh, logs de servidor, observabilidade, segurança, exportação de logs" %>
+
+  <% selected_log_type = @analysis.log_type.presence || LogCatalog::DEFAULT_TYPE %>
+
+  <section class="overflow-hidden rounded-3xl border border-slate-800 bg-slate-900 shadow-2xl shadow-slate-950/40">
+    <div class="border-b border-slate-800 bg-gradient-to-r from-blue-700 via-sky-600 to-cyan-500 px-6 py-8 text-white sm:px-8">
+      <h1 class="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Analisador de Logs</h1>
+      <p class="mt-3 max-w-3xl text-sm leading-6 text-blue-50/90 sm:text-base">
+        Carregue logs de um catálogo base com 25 aplicações e serviços comuns de servidor,
+        aplique uma expressão regular e reveja correspondências com contexto de linha para
+        investigação operacional e de segurança.
+      </p>
+    </div>
+
+    <div class="grid gap-4 bg-slate-900 px-6 py-4 text-sm text-slate-400 sm:grid-cols-3 sm:px-8">
+      <div class="rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3 shadow-sm">
+        <p class="font-medium text-slate-100">Fontes suportadas</p>
+        <p class="mt-1">Apache, Nginx, OpenSSH, PostgreSQL, Redis, Docker e mais.</p>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3 shadow-sm">
+        <p class="font-medium text-slate-100">Análise flexível</p>
+        <p class="mt-1">Use regex personalizados sobre o ficheiro carregado.</p>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3 shadow-sm">
+        <p class="font-medium text-slate-100">Saída operacional</p>
+        <p class="mt-1">Obtenha linhas coincidentes, capturas e resumo da análise.</p>
+      </div>
+    </div>
+  </section>
+
+  <section
+    class="mt-6 rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl shadow-slate-950/40 sm:p-8"
+    data-controller="log-upload"
+    data-log-upload-upload-url-value="<%= upload_log_analyses_path %>"
+    data-log-upload-initial-token-value="<%= @uploaded_log_token %>"
+    data-log-upload-initial-filename-value="<%= @uploaded_log_name %>"
+    data-log-upload-initial-size-value="<%= @uploaded_log_size %>"
+  >
+    <div class="mb-6 flex items-start justify-between gap-4">
+      <div>
+        <h2 class="text-xl font-semibold tracking-tight text-slate-100">Configuração da análise</h2>
+        <p class="mt-1 text-sm text-slate-400">Selecione o tipo de log, carregue um ficheiro uma vez e execute quantas pesquisas quiser.</p>
+      </div>
+    </div>
+
+    <%= form_with scope: :analysis, url: search_log_analyses_path, local: true, data: { turbo: false, action: "submit->scroll-restore#save" } do %>
+      <%= hidden_field_tag "analysis[upload_token]", @uploaded_log_token, data: { log_upload_target: "token" } %>
+      <%= hidden_field_tag "analysis[page]", 1 %>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <div class="space-y-2">
+          <%= label_tag "analysis_log_type", "Tipo de log", class: "block text-sm font-medium text-slate-100" %>
+          <div class="relative">
+            <%= select_tag "analysis[log_type]",
+              options_for_select(LogCatalog::OPTIONS, selected_log_type),
+              id: "analysis_log_type",
+              class: "block w-full appearance-none rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 pr-12 text-sm text-slate-100 shadow-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20" %>
+            <svg class="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+            </svg>
+          </div>
+          <p class="text-sm text-slate-500">Inclui Apache, Nginx, OpenSSH, IIS, Tomcat, PostgreSQL, MySQL, Redis, Docker, Kubernetes e mais.</p>
+        </div>
+
+        <div class="space-y-2">
+          <%= label_tag "analysis_regex", "Expressão regular de pesquisa", class: "block text-sm font-medium text-slate-100" %>
+          <%= text_field_tag "analysis[regex]",
+            @analysis.regex,
+            id: "analysis_regex",
+            placeholder: "Exemplo: (\\d{3})\\s(GET|POST)\\s(.+)",
+            class: "block w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-100 shadow-sm outline-none transition placeholder:text-slate-500 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20" %>
+          <p class="text-sm text-slate-500">Pode capturar grupos para os visualizar na coluna de resultados.</p>
+        </div>
+      </div>
+
+      <div class="mt-6 space-y-2">
+        <%= label_tag "analysis_log_file", "Carregar ficheiro de logs", class: "block text-sm font-medium text-slate-100" %>
+        <%= file_field_tag "upload_log_file",
+          id: "analysis_log_file",
+          name: nil,
+          accept: ".log,.txt",
+          class: "block w-full rounded-xl border border-dashed border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-blue-600 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-blue-500",
+          data: { action: "change->log-upload#upload", log_upload_target: "input" } %>
+        <div class="rounded-2xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-sm text-slate-300" data-log-upload-target="status">
+          <% if @uploaded_log_token.present? %>
+            Ficheiro carregado: <span class="font-medium text-slate-100"><%= @uploaded_log_name %></span>
+          <% else %>
+            Nenhum ficheiro carregado no servidor.
+          <% end %>
+        </div>
+        <p class="text-sm text-slate-500">Ao selecionar um novo ficheiro, este é carregado imediatamente e substitui o anterior guardado no servidor.</p>
+      </div>
+
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <%= submit_tag "Analisar logs",
+          class: "inline-flex cursor-pointer items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-500 active:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-300",
+          data: { log_upload_target: "submit" },
+          disabled: @uploaded_log_token.blank? %>
+        <span class="text-sm text-slate-500">O upload do ficheiro acontece uma vez. As pesquisas seguintes reutilizam o ficheiro já carregado.</span>
+      </div>
+    <% end %>
+  </section>
+
+  <% if @analysis.errors.any? %>
+    <section
+      class="pointer-events-none fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl translate-y-4 opacity-0 transition duration-300 ease-out md:inset-x-auto md:right-6 md:mx-0 md:w-full"
+      role="alert"
+      aria-live="assertive"
+      data-scroll-restore-target="error"
+      data-controller="toast"
+      data-toast-delay-value="6000"
+      data-toast-hidden-class="pointer-events-none opacity-0 translate-y-4"
+    >
+      <div class="rounded-2xl border border-rose-900/70 bg-rose-950/95 p-5 shadow-2xl shadow-black/50 backdrop-blur">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-sm font-semibold uppercase tracking-[0.18em] text-rose-300">Erro de validação</h2>
+            <p class="mt-1 text-sm text-rose-200">Corrija os campos indicados e volte a tentar.</p>
+          </div>
+          <button
+            type="button"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-rose-800/80 bg-rose-900/70 text-rose-200 transition hover:bg-rose-800/80"
+            aria-label="Fechar mensagem"
+            data-action="click->toast#dismiss"
+          >
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <ul class="mt-4 space-y-2 text-sm text-rose-100">
+        <% @analysis.errors.each do |error| %>
+          <li class="rounded-xl border border-rose-900/60 bg-rose-900/40 px-3 py-2"><%= error %></li>
+        <% end %>
+        </ul>
+      </div>
+    </section>
+  <% elsif @analysis.regex.present? %>
+    <% pagination_start = ((@analysis.page - 1) * @analysis.per_page) + 1 %>
+    <% pagination_end = [pagination_start + @analysis.matches.size - 1, @analysis.matched_lines].min %>
+    <% page_window_start = [@analysis.page - 2, 1].max %>
+    <% page_window_end = [page_window_start + 4, @analysis.total_pages].min %>
+    <% page_window_start = [page_window_end - 4, 1].max %>
+    <section class="mt-6 rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl shadow-slate-950/40 sm:p-8" data-scroll-restore-target="results">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 class="text-xl font-semibold tracking-tight text-slate-100">Resultados</h2>
+          <p class="text-sm text-slate-400">Resumo da análise executada sobre a fonte de logs selecionada.</p>
+        </div>
+        <% if @analysis.matches.any? %>
+          <%= form_with scope: :analysis, url: download_log_analyses_path, local: true, data: { turbo: false } do %>
+            <%= hidden_field_tag "analysis[upload_token]", @uploaded_log_token %>
+            <%= hidden_field_tag "analysis[log_type]", @analysis.log_type %>
+            <%= hidden_field_tag "analysis[regex]", @analysis.regex %>
+            <%= submit_tag "Descarregar todas as coincidências",
+              class: "inline-flex cursor-pointer items-center justify-center rounded-xl border border-emerald-700 bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-500 active:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-500/20" %>
+          <% end %>
+        <% end %>
+      </div>
+
+      <div class="mt-6 grid gap-4 sm:grid-cols-2">
+        <article class="rounded-2xl border border-slate-800 bg-slate-950/70 p-5">
+          <span class="block text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Total de linhas</span>
+          <strong class="mt-2 block text-3xl font-semibold tracking-tight text-slate-100"><%= @analysis.total_lines %></strong>
+        </article>
+        <article class="rounded-2xl border border-blue-900/60 bg-blue-950/50 p-5">
+          <span class="block text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">Correspondências</span>
+          <strong class="mt-2 block text-3xl font-semibold tracking-tight text-blue-100"><%= @analysis.matched_lines %></strong>
+        </article>
+      </div>
+
+      <div class="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-sm text-slate-400">
+          Página <span class="font-medium text-slate-100"><%= @analysis.page %></span> de
+          <span class="font-medium text-slate-100"><%= @analysis.total_pages %></span>
+          <% if @analysis.matches.any? %>
+            · A mostrar <span class="font-medium text-slate-100"><%= pagination_start %>-<%= pagination_end %></span>
+            de <span class="font-medium text-slate-100"><%= @analysis.matched_lines %></span>
+          <% end %>
+        </p>
+
+        <% if @analysis.total_pages > 1 %>
+          <div class="flex flex-wrap items-center gap-2">
+            <% if @analysis.page > 1 %>
+              <%= form_with scope: :analysis, url: search_log_analyses_path, local: true, data: { turbo: false, action: "submit->scroll-restore#save" } do %>
+                <%= hidden_field_tag "analysis[upload_token]", @uploaded_log_token %>
+                <%= hidden_field_tag "analysis[log_type]", @analysis.log_type %>
+                <%= hidden_field_tag "analysis[regex]", @analysis.regex %>
+                <%= hidden_field_tag "analysis[page]", 1 %>
+                <%= button_tag "&laquo;".html_safe, type: :submit, style: "cursor: pointer;", class: "inline-flex appearance-none items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 transition hover:border-blue-500 hover:bg-blue-600 hover:text-white active:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40", aria: { label: "Primeira página" } %>
+              <% end %>
+            <% end %>
+
+            <% if @analysis.page > 1 %>
+              <%= form_with scope: :analysis, url: search_log_analyses_path, local: true, data: { turbo: false, action: "submit->scroll-restore#save" } do %>
+                <%= hidden_field_tag "analysis[upload_token]", @uploaded_log_token %>
+                <%= hidden_field_tag "analysis[log_type]", @analysis.log_type %>
+                <%= hidden_field_tag "analysis[regex]", @analysis.regex %>
+                <%= hidden_field_tag "analysis[page]", @analysis.page - 1 %>
+                <%= button_tag "&lsaquo;".html_safe, type: :submit, style: "cursor: pointer;", class: "inline-flex appearance-none items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 transition hover:border-blue-500 hover:bg-blue-600 hover:text-white active:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40", aria: { label: "Página anterior" } %>
+              <% end %>
+            <% end %>
+
+            <% (page_window_start..page_window_end).each do |page_number| %>
+              <%= form_with scope: :analysis, url: search_log_analyses_path, local: true, data: { turbo: false, action: "submit->scroll-restore#save" } do %>
+                <%= hidden_field_tag "analysis[upload_token]", @uploaded_log_token %>
+                <%= hidden_field_tag "analysis[log_type]", @analysis.log_type %>
+                <%= hidden_field_tag "analysis[regex]", @analysis.regex %>
+                <%= hidden_field_tag "analysis[page]", page_number %>
+                <%= button_tag page_number,
+                  type: :submit,
+                  style: "cursor: pointer;",
+                  class: page_number == @analysis.page ? "inline-flex appearance-none items-center justify-center rounded-xl bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-500 active:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40" : "inline-flex appearance-none items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 transition hover:border-blue-500 hover:bg-blue-600 hover:text-white active:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40" %>
+              <% end %>
+            <% end %>
+
+            <% if @analysis.page < @analysis.total_pages %>
+              <%= form_with scope: :analysis, url: search_log_analyses_path, local: true, data: { turbo: false, action: "submit->scroll-restore#save" } do %>
+                <%= hidden_field_tag "analysis[upload_token]", @uploaded_log_token %>
+                <%= hidden_field_tag "analysis[log_type]", @analysis.log_type %>
+                <%= hidden_field_tag "analysis[regex]", @analysis.regex %>
+                <%= hidden_field_tag "analysis[page]", @analysis.page + 1 %>
+                <%= button_tag "&rsaquo;".html_safe, type: :submit, style: "cursor: pointer;", class: "inline-flex appearance-none items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 transition hover:border-blue-500 hover:bg-blue-600 hover:text-white active:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40", aria: { label: "Página seguinte" } %>
+              <% end %>
+            <% end %>
+
+            <% if @analysis.page < @analysis.total_pages %>
+              <%= form_with scope: :analysis, url: search_log_analyses_path, local: true, data: { turbo: false, action: "submit->scroll-restore#save" } do %>
+                <%= hidden_field_tag "analysis[upload_token]", @uploaded_log_token %>
+                <%= hidden_field_tag "analysis[log_type]", @analysis.log_type %>
+                <%= hidden_field_tag "analysis[regex]", @analysis.regex %>
+                <%= hidden_field_tag "analysis[page]", @analysis.total_pages %>
+                <%= button_tag "&raquo;".html_safe, type: :submit, style: "cursor: pointer;", class: "inline-flex appearance-none items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 transition hover:border-blue-500 hover:bg-blue-600 hover:text-white active:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500/40", aria: { label: "Última página" } %>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+
+      <% if @analysis.matches.any? %>
+        <div class="mt-6 overflow-hidden rounded-2xl border border-slate-800">
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-800">
+              <thead class="bg-slate-950/80">
+                <tr>
+                  <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Linha</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Conteúdo</th>
+                  <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Capturas</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800 bg-slate-900">
+                <% @analysis.matches.each do |match| %>
+                  <tr class="align-top hover:bg-slate-950/70">
+                    <td class="whitespace-nowrap px-4 py-4 text-sm font-medium text-slate-300"><%= match[:line_number] %></td>
+                    <td class="px-4 py-4 text-sm text-slate-300">
+                      <code class="break-words rounded-lg bg-slate-800 px-2 py-1 font-mono text-[13px] text-slate-100"><%= match[:line] %></code>
+                    </td>
+                    <td class="px-4 py-4 text-sm text-slate-400"><%= match[:captures].join(" | ").presence || "-" %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      <% else %>
+        <p class="mt-6 rounded-2xl border border-dashed border-slate-700 bg-slate-950/70 px-4 py-5 text-sm text-slate-400">
+          Não foram encontradas correspondências para esta expressão regular.
+        </p>
+      <% end %>
+    </section>
+  <% end %>
+</main>

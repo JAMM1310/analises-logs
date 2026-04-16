@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ENV_FILE="${ROOT_DIR}/.env.docker"
+MASTER_KEY_FILE="${ROOT_DIR}/config/master.key"
+TEMP_ENV_FILE="${ROOT_DIR}/tmp/.env.docker.runtime"
+COMPOSE_FILE="${ROOT_DIR}/docker-compose.production.yml"
+
+cd "${ROOT_DIR}"
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "Docker nao esta instalado ou nao esta no PATH."
+  exit 1
+fi
+
+if [ ! -f "${MASTER_KEY_FILE}" ]; then
+  echo "Nao foi encontrado config/master.key."
+  echo "Coloque a chave de producao nesse ficheiro antes de continuar."
+  exit 1
+fi
+
+mkdir -p "${ROOT_DIR}/tmp"
+
+if [ ! -f "${ENV_FILE}" ]; then
+  cat > "${ENV_FILE}" <<'EOF'
+APP_PORT=8080
+SOLID_QUEUE_IN_PUMA=1
+EOF
+fi
+
+MASTER_KEY="$(tr -d '\r\n' < "${MASTER_KEY_FILE}")"
+
+{
+  cat "${ENV_FILE}"
+  echo "RAILS_MASTER_KEY=${MASTER_KEY}"
+} > "${TEMP_ENV_FILE}"
+
+cleanup() {
+  rm -f "${TEMP_ENV_FILE}"
+}
+
+trap cleanup EXIT
+
+docker compose --env-file "${TEMP_ENV_FILE}" -f "${COMPOSE_FILE}" up --build -d
+
+APP_PORT_VALUE="$(awk -F= '$1=="APP_PORT"{print $2}' "${ENV_FILE}" | tail -n 1)"
+APP_PORT_VALUE="${APP_PORT_VALUE:-8080}"
+
+echo ""
+echo "Aplicacao iniciada com sucesso."
+echo "URL: http://localhost:${APP_PORT_VALUE}"
