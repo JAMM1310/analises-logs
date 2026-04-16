@@ -39,6 +39,9 @@ $BaseEnv = Get-Content -Path $EnvFile
 
 try {
   & docker compose --env-file $TempEnvFile -f $ComposeFile up --build -d
+  if ($LASTEXITCODE -ne 0) {
+    throw "O Docker Compose terminou com erro (exit code $LASTEXITCODE)."
+  }
 
   $AppPortLine = ($BaseEnv | Where-Object { $_ -match "^APP_PORT=" } | Select-Object -Last 1)
   $AppPort = if ($AppPortLine) { ($AppPortLine -split "=", 2)[1] } else { "8080" }

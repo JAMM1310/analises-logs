@@ -47,12 +47,16 @@ RUN bundle install && \
 # Copy application code
 COPY . .
 
+# Normalize line endings in executable scripts for Windows checkouts.
+RUN sed -i 's/\r$//' bin/* && \
+    chmod +x bin/*
+
 # Precompile bootsnap code for faster boot times.
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
 RUN bundle exec bootsnap precompile -j 1 app/ lib/
 
-# Precompiling assets for production without requiring secret RAILS_MASTER_KEY
-RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
+# Precompile assets without relying on script shebang line endings from host OS.
+RUN SECRET_KEY_BASE_DUMMY=1 ruby ./bin/rails assets:precompile
 
 
 
